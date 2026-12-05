@@ -620,7 +620,7 @@
 <body>
 <div class="app">
   <h1>Крысиный прокат</h1>
-  <p class="subtitle">Три костюма, одна забота — не забронировать один день дважды.</p>
+  <p class="subtitle">Шесть костюмов, одна забота — не забронировать один день дважды.</p>
 
   <div class="setup-warning" id="setupWarning">
     ⚠️ Firebase ещё не настроен. Открой <code>index.html</code>, найди блок
@@ -659,9 +659,9 @@
     <div class="days" id="daysGrid"></div>
     <div class="legend">
       <span><span class="dot free"></span>свободны все</span>
-      <span><span class="dot level1"></span>занят 1</span>
-      <span><span class="dot level2"></span>заняты 2</span>
-      <span><span class="dot level3"></span>заняты все 3</span>
+      <span><span class="dot level1"></span><span id="legendLevel1"></span></span>
+      <span id="legendLevel2Wrap"><span class="dot level2"></span><span id="legendLevel2"></span></span>
+      <span><span class="dot level3"></span><span id="legendLevel3"></span></span>
       <span><span class="dot selected"></span>выбрано</span>
       <span><span class="dot changeover-demo"></span>приём/возврат в этот день</span>
     </div>
@@ -928,9 +928,29 @@
     { id: 1, name: 'Крыса №1' },
     { id: 2, name: 'Крыса №2' },
     { id: 3, name: 'Крыса №3' },
+    { id: 4, name: 'Крыса №4' },
+    { id: 5, name: 'Крыса №5' },
+    { id: 6, name: 'Крыса №6' },
   ];
   const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  const LEVEL_CLASS = { 0: 'free', 1: 'level1', 2: 'level2', 3: 'level3' };
+  // Цвет дня зависит от доли занятых костюмов: мало — жёлтый, больше — оранжевый, все — красный.
+  // Подстраивается под количество костюмов в списке COSTUMES.
+  function levelClass(level) {
+    if (level <= 0) return 'free';
+    if (level >= COSTUMES.length) return 'level3';
+    return level <= Math.ceil(COSTUMES.length / 3) ? 'level1' : 'level2';
+  }
+
+  function renderLegend() {
+    const n = COSTUMES.length;
+    const yMax = Math.ceil(n / 3);
+    const range = (a, b) => (a === b ? `${a}` : `${a}–${b}`);
+    document.getElementById('legendLevel1').textContent = (yMax === 1 ? 'занят 1' : `заняты ${range(1, yMax)}`);
+    const hasMid = yMax + 1 <= n - 1;
+    document.getElementById('legendLevel2Wrap').style.display = hasMid ? '' : 'none';
+    if (hasMid) document.getElementById('legendLevel2').textContent = `заняты ${range(yMax + 1, n - 1)}`;
+    document.getElementById('legendLevel3').textContent = `заняты все ${n}`;
+  }
   const NAME_STORAGE_KEY = 'rat-booking-my-name';
   const PHOTO_MAX_DIM = 900;
   const PHOTO_QUALITY = 0.6;
@@ -1315,7 +1335,7 @@
         cell.classList.add('past');
         if (dayBookings.length > 0) cell.classList.add('has-booking');
       }
-      else cell.classList.add(LEVEL_CLASS[level] || 'level3');
+      else cell.classList.add(levelClass(level));
       if (changeover && !isPast) cell.classList.add('changeover');
 
       if (dayBookings.length) {
@@ -2445,6 +2465,7 @@
   }
 
   function init() {
+    renderLegend();
     document.getElementById('prevYear').addEventListener('click', () => {
       viewYear -= 1; renderCalendar();
     });
